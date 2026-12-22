@@ -301,8 +301,8 @@
 
     <!-- 頂部導覽列 -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-1.5 sm:py-2.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1 sm:gap-2.5">
-            <!-- 頂列：品牌與手機版收合選單鍵 -->
+        <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-1.5 sm:py-2.5 flex flex-col gap-1.5">
+            <!-- 頂列：品牌與右上方收合功能鍵 -->
             <div class="flex items-center justify-between gap-2 min-w-0">
                 <div class="flex items-center gap-2 min-w-0">
                     <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
@@ -325,47 +325,108 @@
                     </div>
                 </div>
 
-                <!-- 手機版右側精簡按鈕（避免頂部固定列佔用過多畫面） -->
-                <div class="flex items-center gap-1 sm:hidden shrink-0">
+                <!-- 右側精簡收合按鈕（避免頂部固定列佔用過多畫面） -->
+                <div class="flex items-center gap-1.5 shrink-0">
                     <button id="mobile-scratch-pill" type="button" onclick="switchAppTab('main')" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">
                         試算中
                     </button>
-                    <button id="mobile-header-tools-btn" type="button" onclick="toggleMobileHeaderTools()" aria-expanded="false" class="px-2 py-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition whitespace-nowrap">
+                    <button id="mobile-header-tools-btn" type="button" onclick="toggleMobileHeaderTools()" aria-expanded="false" class="px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition whitespace-nowrap">
                         ☰ 功能 ▾
                     </button>
                 </div>
             </div>
 
-            <!-- 功能按鈕群（桌面常駐顯示，手機預設收合） -->
-            <div id="header-tools-row" class="hidden sm:flex items-center gap-1.5 sm:gap-2 flex-wrap pt-1.5 sm:pt-0 border-t border-slate-100 sm:border-0">
-                <div class="inline-flex bg-slate-100 rounded-lg p-0.5 border border-slate-200">
-                    <button id="tab-btn-main" type="button" onclick="switchAppTab('main'); closeMobileHeaderTools();" class="px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition whitespace-nowrap">
-                        正式紀錄
+            <!-- 收合功能面板（含模式切換、設定與備份雲端） -->
+            <div id="header-tools-row" class="hidden flex-col gap-2.5 pt-2 border-t border-slate-100 w-full max-h-[80vh] overflow-y-auto">
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <div class="inline-flex bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                        <button id="tab-btn-main" type="button" onclick="switchAppTab('main'); closeMobileHeaderTools();" class="px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition whitespace-nowrap">
+                            正式紀錄
+                        </button>
+                        <button id="tab-btn-scratch" type="button" onclick="switchAppTab('scratch'); closeMobileHeaderTools();" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
+                            新開始（試算）
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="openRevisionModal('snapshots'); closeMobileHeaderTools();" class="px-2.5 py-1 sm:py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition whitespace-nowrap">
+                        歷次更新 / 回朔
                     </button>
-                    <button id="tab-btn-scratch" type="button" onclick="switchAppTab('scratch'); closeMobileHeaderTools();" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
-                        新開始（試算）
+                    <button id="theme-toggle-btn" type="button" onclick="toggleDarkMode()" class="px-2.5 py-1 sm:py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition whitespace-nowrap">
+                        🌙 深色
+                    </button>
+                    <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200" role="group" aria-label="字體大小調整">
+                        <span class="px-1.5 text-[11px] font-medium text-slate-500 select-none">字體</span>
+                        <button id="font-size-btn-sm" type="button" onclick="applyFontSize('sm')" class="px-2 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">小</button>
+                        <button id="font-size-btn-md" type="button" onclick="applyFontSize('md')" class="px-2 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">標準</button>
+                        <button id="font-size-btn-lg" type="button" onclick="applyFontSize('lg')" class="px-2 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition whitespace-nowrap">大</button>
+                        <button id="font-size-btn-xl" type="button" onclick="applyFontSize('xl')" class="px-2 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">特大</button>
+                    </div>
+                    <button type="button" onclick="loadSampleData(); closeMobileHeaderTools();" class="px-2.5 py-1 sm:py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition whitespace-nowrap">
+                        載入範例
+                    </button>
+                    <button type="button" onclick="clearCurrentSession(); closeMobileHeaderTools();" class="px-2.5 py-1 sm:py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition whitespace-nowrap">
+                        清空重來
                     </button>
                 </div>
 
-                <button type="button" onclick="openRevisionModal('snapshots'); closeMobileHeaderTools();" class="px-2.5 py-1 sm:py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition whitespace-nowrap">
-                    歷次更新 / 回朔
-                </button>
-                <button id="theme-toggle-btn" type="button" onclick="toggleDarkMode()" class="px-2.5 py-1 sm:py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition whitespace-nowrap">
-                    🌙 深色
-                </button>
-                <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200" role="group" aria-label="字體大小調整">
-                    <span class="px-1.5 text-[11px] font-medium text-slate-500 select-none">字體</span>
-                    <button id="font-size-btn-sm" type="button" onclick="applyFontSize('sm')" class="px-2 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">小</button>
-                    <button id="font-size-btn-md" type="button" onclick="applyFontSize('md')" class="px-2 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">標準</button>
-                    <button id="font-size-btn-lg" type="button" onclick="applyFontSize('lg')" class="px-2 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition whitespace-nowrap">大</button>
-                    <button id="font-size-btn-xl" type="button" onclick="applyFontSize('xl')" class="px-2 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">特大</button>
-                </div>
-                <button type="button" onclick="loadSampleData(); closeMobileHeaderTools();" class="px-2.5 py-1 sm:py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition whitespace-nowrap">
-                    載入範例
-                </button>
-                <button type="button" onclick="clearCurrentSession(); closeMobileHeaderTools();" class="px-2.5 py-1 sm:py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition whitespace-nowrap">
-                    清空重來
-                </button>
+                <!-- 備份與雲端同步列（收合於右上方功能選單內） -->
+                <section id="cloud-sync-section" class="bg-slate-50 rounded-xl border border-slate-200 px-3 py-2 space-y-2 w-full">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="w-2 h-4 bg-emerald-500 rounded-full shrink-0"></span>
+                            <h2 class="text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap">備份與雲端</h2>
+                            <span id="cloud-status-badge" class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                尚未同步
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button id="btn-cloud-upload" type="button" onclick="uploadToCloud()" class="px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap">
+                                ☁ ↑ 上傳
+                            </button>
+                            <button id="btn-cloud-load" type="button" onclick="loadFromCloud()" class="px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap">
+                                ☁ ↓ 載入
+                            </button>
+                            <button id="cloud-tools-toggle" type="button" onclick="toggleCloudToolsExtra()" aria-expanded="false" class="sm:hidden px-2 py-1 text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition whitespace-nowrap">
+                                <span id="cloud-tools-arrow">更多 ▾</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="cloud-last-sync" class="text-[10px] sm:text-[11px] text-slate-400 leading-tight empty:hidden"></div>
+
+                    <div id="cloud-tools-extra" class="hidden sm:flex flex-wrap items-center justify-between gap-1.5 pt-2 sm:pt-0 border-t border-slate-200/70 sm:border-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="exportBackupJson()" class="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap">
+                                ↓ 匯出 JSON
+                            </button>
+                            <button type="button" onclick="triggerImportJson()" class="px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition whitespace-nowrap">
+                                ↑ 匯入 JSON
+                            </button>
+                            <button id="undo-revision-btn" type="button" onclick="undoLastRevision()" disabled class="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed">
+                                ↩ 上一步
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button id="toggle-cloud-url-btn" type="button" onclick="toggleCloudUrlRow()" class="px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition whitespace-nowrap">
+                                ⚙ 網址設定
+                            </button>
+                            <button type="button" onclick="openGasModal()" class="px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition whitespace-nowrap">
+                                ⓘ 教學
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="cloud-url-row" class="hidden pt-2 border-t border-slate-200/70 flex flex-col lg:flex-row items-stretch lg:items-center gap-2">
+                        <select id="cloud-url-preset" onchange="handleCloudPresetChange(this.value)" class="lg:w-48 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="default">預設試算表（內建）</option>
+                            <option value="custom">自訂網址</option>
+                        </select>
+                        <input type="url" id="cloud-api-url" oninput="handleCloudUrlInput(this.value)" placeholder="貼上 Google Apps Script Web App 網址 (/exec 結尾)" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="button" onclick="saveCloudApiUrl()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition whitespace-nowrap shrink-0">
+                            儲存網址
+                        </button>
+                    </div>
+                </section>
             </div>
         </div>
     </header>
@@ -377,65 +438,6 @@
             <span class="font-semibold">目前位於「新開始（獨立試算）」模式：此處修改不會連動正式紀錄、各球館儲值餘額、收支表或雲端資料。</span>
             <button type="button" onclick="switchAppTab('main')" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg transition">返回正式紀錄</button>
         </div>
-
-        <!-- 備份與雲端同步列（V3.1 精簡：手機預設單列，進階備份鍵可展開） -->
-        <section id="cloud-sync-section" class="bg-white rounded-2xl shadow-sm border border-slate-200 px-3 sm:px-4 py-2 sm:py-3 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="w-2 h-4 bg-emerald-500 rounded-full shrink-0"></span>
-                    <h2 class="text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap">備份與雲端</h2>
-                    <span id="cloud-status-badge" class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">
-                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                        尚未同步
-                    </span>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="btn-cloud-upload" type="button" onclick="uploadToCloud()" class="px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap">
-                        ☁ ↑ 上傳
-                    </button>
-                    <button id="btn-cloud-load" type="button" onclick="loadFromCloud()" class="px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap">
-                        ☁ ↓ 載入
-                    </button>
-                    <button id="cloud-tools-toggle" type="button" onclick="toggleCloudToolsExtra()" aria-expanded="false" class="sm:hidden px-2 py-1 text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition whitespace-nowrap">
-                        <span id="cloud-tools-arrow">更多 ▾</span>
-                    </button>
-                </div>
-            </div>
-            <div id="cloud-last-sync" class="text-[10px] sm:text-[11px] text-slate-400 leading-tight empty:hidden"></div>
-
-            <div id="cloud-tools-extra" class="hidden sm:flex flex-wrap items-center justify-between gap-1.5 pt-2 sm:pt-0 border-t border-slate-100 sm:border-0">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="exportBackupJson()" class="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap">
-                        ↓ 匯出 JSON
-                    </button>
-                    <button type="button" onclick="triggerImportJson()" class="px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition whitespace-nowrap">
-                        ↑ 匯入 JSON
-                    </button>
-                    <button id="undo-revision-btn" type="button" onclick="undoLastRevision()" disabled class="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed">
-                        ↩ 上一步
-                    </button>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button id="toggle-cloud-url-btn" type="button" onclick="toggleCloudUrlRow()" class="px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition whitespace-nowrap">
-                        ⚙ 網址設定
-                    </button>
-                    <button type="button" onclick="openGasModal()" class="px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition whitespace-nowrap">
-                        ⓘ 教學
-                    </button>
-                </div>
-            </div>
-
-            <div id="cloud-url-row" class="hidden pt-2 border-t border-slate-100 flex flex-col lg:flex-row items-stretch lg:items-center gap-2">
-                <select id="cloud-url-preset" onchange="handleCloudPresetChange(this.value)" class="lg:w-48 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
-                    <option value="default">預設試算表（內建）</option>
-                    <option value="custom">自訂網址</option>
-                </select>
-                <input type="url" id="cloud-api-url" oninput="handleCloudUrlInput(this.value)" placeholder="貼上 Google Apps Script Web App 網址 (/exec 結尾)" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500">
-                <button type="button" onclick="saveCloudApiUrl()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition whitespace-nowrap shrink-0">
-                    儲存網址
-                </button>
-            </div>
-        </section>
 
         <!-- 主五分頁導覽列（手機／桌面共用，手機自動換行顯示全部分頁，完整相容 Google Sites 嵌入） -->
         <nav id="main-tabs-nav" aria-label="主要功能分頁" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-1.5 sm:overflow-x-auto">
