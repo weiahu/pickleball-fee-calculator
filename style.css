@@ -1,0 +1,270 @@
+html, body {
+    overflow-x: clip;
+    width: 100%;
+}
+button, a, select, input, label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+/* =========================================================
+   基礎捲軸與動畫
+   ========================================================= */
+::-webkit-scrollbar { height: 6px; width: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+.animate-fade-in { animation: fadeIn 0.22s ease-out; }
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   高對比深色模式覆寫（層次分明、高亮度文字與清晰邊框）
+   ========================================================= */
+html.dark {
+    color-scheme: dark;
+    background-color: #070c16;
+}
+html.dark body {
+    background-color: #070c16;
+    color: #f1f5f9;
+}
+html.dark ::-webkit-scrollbar-track { background: #0b1322; }
+html.dark ::-webkit-scrollbar-thumb { background: #415980; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #5b759c; }
+
+html.dark input:not([type="checkbox"]),
+html.dark select,
+html.dark textarea {
+    color-scheme: dark;
+    background-color: #16243d !important;
+    color: #ffffff !important;
+    border-color: #6b86b0 !important;
+}
+html.dark select option {
+    background-color: #16243d !important;
+    color: #f8fafc !important;
+    padding: 6px 8px;
+}
+html.dark select option:checked,
+html.dark select option:hover,
+html.dark select option:focus {
+    background-color: #059669 !important;
+    color: #ffffff !important;
+}
+html.dark select optgroup {
+    background-color: #0f1a2e !important;
+    color: #93c5fd !important;
+    font-weight: 700;
+}
+html.dark #main-tabs-nav button:not(.bg-emerald-600) {
+    background-color: #1d2e4c !important;
+    border: 1px solid #3c547a !important;
+    color: #e2e8f0 !important;
+}
+html.dark #main-tabs-nav button:not(.bg-emerald-600):hover {
+    background-color: #283f66 !important;
+    color: #ffffff !important;
+}
+html.dark #hourly-rates-container input {
+    background-color: transparent !important;
+    border-color: transparent !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: #9fb3cc !important;
+}
+html.dark input[type="date"]::-webkit-calendar-picker-indicator,
+html.dark input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.96) brightness(1.15);
+    cursor: pointer;
+}
+html.dark input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* 基礎卡片、選單、表頭與邊框 */
+html.dark header {
+    background-color: #0d1526 !important;
+    border-color: #334868 !important;
+}
+html.dark .bg-white { background-color: #131f35 !important; }
+html.dark .bg-white\/80,
+html.dark .bg-white\/90 { background-color: rgba(15, 25, 44, 0.9) !important; }
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70 { background-color: #1a2942 !important; }
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/70,
+html.dark .bg-slate-100\/80 { background-color: #243654 !important; }
+html.dark .bg-slate-200 { background-color: #354c70 !important; }
+html.dark .bg-slate-100 > button.bg-white {
+    background-color: #2f476e !important;
+    box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.55) !important;
+}
+html.dark button.bg-slate-800 {
+    background-color: #334e78 !important;
+    border: 1px solid #93c5fd !important;
+    color: #ffffff !important;
+}
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80 { border-color: #364b6e !important; }
+html.dark .border-slate-300 { border-color: #5b759c !important; }
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #2d4060 !important; }
+html.dark thead {
+    background-color: #1e304d !important;
+    color: #e2e8f0 !important;
+    border-bottom-color: #455e85 !important;
+}
+html.dark thead th { color: #e2e8f0 !important; }
+html.dark tfoot {
+    background-color: #1b2d4a !important;
+    color: #ffffff !important;
+    border-top-color: #4e6a96 !important;
+}
+
+/* 文字高對比 */
+html.dark .text-slate-900 { color: #ffffff !important; }
+html.dark .text-slate-800 { color: #f8fafc !important; }
+html.dark .text-slate-700 { color: #f1f5f9 !important; }
+html.dark .text-slate-600 { color: #e2e8f0 !important; }
+html.dark .text-slate-500 { color: #cbd5e1 !important; }
+html.dark .text-slate-400 { color: #b0c1d8 !important; }
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-100\/80:hover { background-color: #283c5e !important; }
+html.dark .hover\:bg-slate-200:hover { background-color: #3b537a !important; }
+
+/* 翡翠綠（主色／已收／儲值折抵／超收） */
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/70 { background-color: rgba(16, 185, 129, 0.20) !important; }
+html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.32) !important; }
+html.dark .border-emerald-200,
+html.dark .border-emerald-200\/80,
+html.dark .border-emerald-300 { border-color: rgba(74, 222, 128, 0.62) !important; }
+html.dark .text-emerald-900,
+html.dark .text-emerald-800 { color: #bbf7d0 !important; }
+html.dark .text-emerald-700,
+html.dark .text-emerald-700\/90,
+html.dark .text-emerald-600 { color: #4ade80 !important; }
+html.dark .hover\:bg-emerald-100:hover { background-color: rgba(16, 185, 129, 0.38) !important; }
+
+/* 琥珀金（歷次儲值／無人時段／待回收警告） */
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/60,
+html.dark .bg-amber-50\/70 { background-color: rgba(217, 119, 6, 0.22) !important; }
+html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.32) !important; }
+html.dark .border-amber-200,
+html.dark .border-amber-200\/70,
+html.dark .border-amber-400 { border-color: rgba(251, 191, 36, 0.68) !important; }
+html.dark .text-amber-900,
+html.dark .text-amber-800 { color: #fef08a !important; }
+html.dark .text-amber-700,
+html.dark .text-amber-600 { color: #fcd34d !important; }
+html.dark .hover\:bg-amber-50\/40:hover { background-color: rgba(245, 158, 11, 0.22) !important; }
+
+/* 天藍色（未付／雲端狀態） */
+html.dark .bg-sky-50 { background-color: rgba(14, 165, 233, 0.22) !important; }
+html.dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.32) !important; }
+html.dark .border-sky-200 { border-color: rgba(56, 189, 248, 0.65) !important; }
+html.dark .text-sky-700,
+html.dark .text-sky-600 { color: #7dd3fc !important; }
+html.dark .hover\:bg-sky-200:hover { background-color: rgba(14, 165, 233, 0.42) !important; }
+
+/* 藍色（版本日誌／教學／回朔） */
+html.dark .bg-blue-50 { background-color: rgba(37, 99, 235, 0.24) !important; }
+html.dark .bg-blue-100 { background-color: rgba(59, 130, 246, 0.34) !important; }
+html.dark .border-blue-200 { border-color: rgba(96, 165, 250, 0.65) !important; }
+html.dark .text-blue-700,
+html.dark .text-blue-600 { color: #93c5fd !important; }
+html.dark .hover\:bg-blue-100:hover { background-color: rgba(59, 130, 246, 0.40) !important; }
+
+/* 靛紫色（單獨雜費／球具紀錄／超收支出） */
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-50\/60,
+html.dark .bg-indigo-50\/70 { background-color: rgba(79, 70, 229, 0.24) !important; }
+html.dark .bg-indigo-100,
+html.dark .bg-indigo-100\/60 { background-color: rgba(99, 102, 241, 0.34) !important; }
+html.dark .border-indigo-200,
+html.dark .border-indigo-200\/70 { border-color: rgba(147, 168, 255, 0.65) !important; }
+html.dark .text-indigo-900,
+html.dark .text-indigo-800 { color: #e0e7ff !important; }
+html.dark .text-indigo-700 { color: #b8c7ff !important; }
+html.dark .hover\:bg-indigo-50:hover,
+html.dark .hover\:bg-indigo-100:hover,
+html.dark .hover\:bg-indigo-100\/60:hover { background-color: rgba(99, 102, 241, 0.40) !important; }
+
+/* 玫紅色（刪除／負額／錯誤） */
+html.dark .bg-rose-50 { background-color: rgba(225, 29, 72, 0.24) !important; }
+html.dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.32) !important; }
+html.dark .border-rose-200 { border-color: rgba(251, 113, 133, 0.65) !important; }
+html.dark .text-rose-700,
+html.dark .text-rose-600 { color: #ff859d !important; }
+html.dark .hover\:bg-rose-50:hover { background-color: rgba(244, 63, 94, 0.32) !important; }
+
+/* =========================================================
+   合併時間軸長條拉動元件樣式
+   ========================================================= */
+.timeline-track {
+    min-height: 2.25rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.timeline-bar {
+    min-width: 18px;
+    min-height: 1.75rem;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.timeline-bar.is-paid {
+    background-color: #059669;
+}
+.timeline-bar.is-unpaid {
+    background-color: #0ea5e9;
+}
+.timeline-bar-body {
+    cursor: grab;
+}
+.timeline-bar.is-dragging .timeline-bar-body,
+body.is-timeline-dragging {
+    cursor: grabbing !important;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.timeline-handle {
+    cursor: ew-resize;
+    touch-action: none;
+}
+.timeline-handle::after {
+    content: '';
+    display: block;
+    width: 3px;
+    height: 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: transform 0.12s ease, background-color 0.12s ease;
+}
+.timeline-handle:hover::after,
+.timeline-handle:focus-visible::after,
+.timeline-bar.is-dragging .timeline-handle::after {
+    transform: scaleY(1.2);
+    background: #ffffff;
+}
+html.dark .timeline-track {
+    background-color: #0a1222 !important;
+    border-color: #415980 !important;
+}
+html.dark .timeline-grid-line {
+    border-color: rgba(148, 163, 184, 0.34) !important;
+}
+html.dark .timeline-bar {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 2px 6px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
