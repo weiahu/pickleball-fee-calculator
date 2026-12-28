@@ -118,10 +118,10 @@ const GAS_SCRIPT_CODE = [
 /* =========================================================
    執行期狀態變數
    ========================================================= */
-let activeTab = 'main';                // 'main' | 'scratch'
 let activePageTab = 'calc';            // 'calc' | 'records' | 'deposits' | 'ledger'
 let state = createDefaultState();
-let scratchState = createScratchDefaultState();
+let hasUserEditedSinceLoad = false;
+let isApplyingCloudState = false;
 let lastCalcResult = null;
 let toastTimer = null;
 
@@ -1208,9 +1208,7 @@ function loadSampleData() {
 
 function clearCurrentSession() {
     const st = getActiveState();
-    if (activeTab === 'main') {
-        recordRevision('清空重來前備份', '清空目前場次名單前自動保留', state, { dedupe: true });
-    }
+    recordRevision('清空重來前備份', '清空目前場次名單前自動保留', state, { dedupe: true });
     st.players = [];
     st.extraFee = 0;
     st.extraFeeName = '';
@@ -1220,9 +1218,7 @@ function clearCurrentSession() {
     syncControlsFromState();
     renderPlayersList();
     recalculateAndRender();
-    if (activeTab === 'main') {
-        recordRevision('清空重來', '已清空目前團次球友名單與雜費', state, { force: true });
-    }
+    recordRevision('清空重來', '已清空目前團次球友名單與雜費', state, { force: true });
     showToast('已清空目前團次名單與雜費');
 }
 
@@ -2238,9 +2234,6 @@ function computeAllVenuesSummary() {
 function getDiscountInfoForCurrentState() {
     const st = getActiveState();
     const curVenue = getCurrentCalcVenue();
-    if (activeTab === 'scratch') {
-        return { active: false, ratio: 1, batch: null, fifo: null, venue: curVenue };
-    }
     const fifo = computeVenueFifoBatches(curVenue);
     if (st.noDepositForSession || !st.useDepositDiscount || !fifo.activeBatch || fifo.activeBatch.credit <= 0) {
         return { active: false, ratio: 1, batch: fifo.activeBatch, fifo, venue: curVenue };
@@ -2546,16 +2539,11 @@ function renderDepositBalance(discountInfo) {
     const helperEl = document.getElementById('deposit-helper-text');
 
     if (remLabel) {
-        remLabel.textContent = activeTab === 'scratch'
-            ? '試算模式儲值剩餘額度'
-            : `【${curVenue}】儲值剩餘總額（僅扣場地費）`;
+        remLabel.textContent = `【${curVenue}】儲值剩餘總額（僅扣場地費）`;
     }
 
     if (ratioBadge) {
-        if (activeTab === 'scratch') {
-            ratioBadge.textContent = '獨立試算無儲值';
-            ratioBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600';
-        } else if (discountInfo.active && discountInfo.batch) {
+        if (discountInfo.active && discountInfo.batch) {
             const pct = (discountInfo.ratio * 100).toFixed(2);
             const fold = (discountInfo.ratio * 10).toFixed(2);
             ratioBadge.textContent = `${pct}% (約 ${fold} 折)`;
@@ -2570,9 +2558,7 @@ function renderDepositBalance(discountInfo) {
     }
 
     if (infoEl) {
-        if (activeTab === 'scratch') {
-            infoEl.innerHTML = `<span class="text-slate-500">獨立試算模式不使用正式儲值批次，目前以場地牌價計算。</span>`;
-        } else if (getActiveState().noDepositForSession) {
+        if (getActiveState().noDepositForSession) {
             infoEl.innerHTML = `<span class="font-semibold text-amber-700">本次場次已勾選「不使用儲值金」，將以原價計算且不扣抵「${escapeHtml(curVenue)}」餘額。</span>`;
         } else if (!getActiveState().useDepositDiscount) {
             infoEl.innerHTML = `<span class="text-slate-500">已暫停使用儲值折抵，目前以「${escapeHtml(curVenue)}」牌價原價計算。</span>`;
