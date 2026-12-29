@@ -13,7 +13,8 @@ const REVISIONS_STORAGE_KEY = 'pickleball_revisions_v1';
 
 const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbzlIzQKmdOci1S0onzvF1bD1REGYTe2YvNM-IrJVEK8UOGITDndk_K7PrGN8GSMAfQ/exec';
 const DEFAULT_LOCATIONS = ['大里-下羽天球館', '日落匹克球場'];
-const DEFAULT_PLAYERS = ['ERI', 'PM', 'PM女友', '小V', '水牛', 'KEN', '大麥', '小麥', 'ahu', 'gay', '宇則', '邑儒', '顏大姊', '米球', '奕程'];
+const FREQUENT_PLAYERS = ['ahu', 'ERI', '大麥', '小麥', 'PM', 'PM女友', '水牛'];
+const DEFAULT_PLAYERS = ['ahu', 'ERI', '大麥', '小麥', 'PM', 'PM女友', '水牛', '小V', 'KEN', 'gay', '宇則', '邑儒', '顏大姊', '米球', '奕程'];
 const NO_DEPOSIT_NOTE_TAG = '不使用儲值金';
 const APP_VERSION = 'V3.1';
 const MAX_REVISIONS = 30;
@@ -305,7 +306,24 @@ function getKnownLocations() {
 
 function getKnownPlayers() {
     const base = Array.isArray(state && state.builtinPlayers) ? state.builtinPlayers : DEFAULT_PLAYERS;
-    return uniqueNonEmptyStrings([...base, ...(state.customPlayers || [])]);
+    const all = uniqueNonEmptyStrings([...base, ...(state.customPlayers || [])]);
+    const prioritized = [];
+    const usedLower = new Set();
+    FREQUENT_PLAYERS.forEach(freq => {
+        const freqLower = freq.toLowerCase();
+        const found = all.find(n => n.toLowerCase() === freqLower);
+        if (found && !usedLower.has(found.toLowerCase())) {
+            prioritized.push(found);
+            usedLower.add(found.toLowerCase());
+        }
+    });
+    all.forEach(n => {
+        if (!usedLower.has(n.toLowerCase())) {
+            prioritized.push(n);
+            usedLower.add(n.toLowerCase());
+        }
+    });
+    return prioritized;
 }
 
 function getCurrentCalcVenue() {
@@ -1275,12 +1293,98 @@ function handlePlayerSelectChange(id, val) {
     recalculateAndRender();
 }
 
+function toggleQuickPickPanel(forceOpen) {
+    const panel = document.getElementById('quick-pick-players-panel');
+    const btn = document.getElementById('quick-pick-toggle-btn');
+    if (!panel) return;
+    const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !shouldOpen);
+    if (btn) {
+        btn.textContent = shouldOpen ? '✓ 完成點名 ▲' : '＋ 新增球友 ▾';
+        btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    }
+    if (shouldOpen) {
+        renderQuickPickPlayers();
+    }
+}
+
+function renderQuickPickPlayers() {
+    const listEl = document.getElementById('quick-pick-pills-list');
+    if (!listEl) return;
+    const st = getActiveState();
+    const known = getKnownPlayers();
+    const activeLowerSet = new Set(
+        (st.players || [])
+            .map(p => String((p && p.name) || '').trim().toLowerCase())
+            .filter(Boolean)
+    );
+
+    const pillsHtml = known.map(name => {
+        const isSelected = activeLowerSet.has(name.toLowerCase());
+        const cls = isSelected
+            ? 'quick-pick-pill is-selected px-2.5 py-1 rounded-lg text-xs font-bold border border-emerald-400 bg-emerald-100 text-emerald-900 hover:bg-emerald-200 transition whitespace-nowrap shadow-xs'
+            : 'quick-pick-pill px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-slate-200/75 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap';
+        const prefix = isSelected ? '✓' : '+';
+        const encodedName = encodeURIComponent(name);
+        return `<button type="button" data-quick-pick-name="${escapeHtml(name)}" onclick="toggleQuickPickPlayer(decodeURIComponent('${encodedName}'))" class="${cls}">${prefix} ${escapeHtml(name)}</button>`;
+    }).join('');
+
+    const customBtnHtml = `<button type="button" onclick="addCustomPlayerRow()" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-dashed border-emerald-400 bg-white text-emerald-700 hover:bg-emerald-50 transition whitespace-nowrap">+ 自訂</button>`;
+
+    listEl.innerHTML = pillsHtml + customBtnHtml;
+}
+
+function toggleQuickPickPlayer(name) {
+    const st = getActiveState();
+    const target = String(name || '').trim();
+    if (!target) return;
+    const targetLower = target.toLowerCase();
+    const existingIdx = (st.players || []).findIndex(p => String((p && p.name) || '').trim().toLowerCase() === targetLower);
+
+    if (existingIdx !== -1) {
+        st.players.splice(existingIdx, 1);
+    } else {
+        if (!Array.isArray(st.players)) st.players = [];
+        st.players.push({
+            id: generateId('p'),
+            name: target,
+            isCustom: false,
+            start: minutesToTime(st.sessionStart * 60),
+            end: minutesToTime(st.sessionEnd * 60),
+            paid: isDefaultPaidPlayerName(target)
+        });
+    }
+    saveToStorage();
+    renderPlayersList();
+    recalculateAndRender();
+}
+
+function addCustomPlayerRow() {
+    const st = getActiveState();
+    if (!Array.isArray(st.players)) st.players = [];
+    const newId = generateId('p');
+    st.players.push({
+        id: newId,
+        name: '',
+        isCustom: true,
+        start: minutesToTime(st.sessionStart * 60),
+        end: minutesToTime(st.sessionEnd * 60),
+        paid: false
+    });
+    saveToStorage();
+    renderPlayersList();
+    recalculateAndRender();
+    const customInput = document.querySelector(`[data-player-row="${newId}"] input[placeholder="輸入姓名"]`);
+    if (customInput) customInput.focus();
+}
+
 function handlePlayerCustomNameInput(id, val) {
     const st = getActiveState();
     const p = (st.players || []).find(item => item.id === id);
     if (!p) return;
     p.name = String(val || '').trim();
     saveToStorage();
+    renderQuickPickPlayers();
     recalculateAndRender();
 }
 
@@ -1675,11 +1779,12 @@ function renderPlayersList() {
     const idleWrap = document.getElementById('timeline-idle-wrap');
     const countBadge = document.getElementById('player-count');
     if (countBadge) countBadge.textContent = (st.players || []).length;
+    renderQuickPickPlayers();
     renderTimelineRuler();
     if (!container) return;
 
     if (!st.players || st.players.length === 0) {
-        container.innerHTML = `<div class="text-center py-8 text-xs sm:text-sm text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">尚未新增球友，請點擊右上角「＋ 新增球友」</div>`;
+        container.innerHTML = `<button type="button" onclick="toggleQuickPickPanel(true)" class="w-full text-center py-8 text-xs sm:text-sm text-slate-400 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50/40 rounded-xl border border-dashed border-slate-200 transition">尚未新增球友，點此或右上角「＋ 新增球友 ▾」快速點名</button>`;
         if (idleWrap) {
             idleWrap.innerHTML = '';
             idleWrap.classList.add('hidden');
