@@ -1079,6 +1079,65 @@
                 </div>
             </section>
 
+            <!-- 球友參與率與打球明細（預設收合，連動上方球館與月份篩選） -->
+            <section id="ledger-player-stats-section" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-5 space-y-3">
+                <button id="ledger-player-stats-toggle" type="button" onclick="toggleLedgerPlayerStatsPanel()" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left transition">
+                    <span class="flex items-center gap-2 flex-wrap">
+                        <span class="w-2 h-4 bg-emerald-500 rounded-full"></span>
+                        <span class="text-sm sm:text-base font-bold text-slate-900">球友參與率與打球明細</span>
+                        <span id="ledger-player-stats-badge" class="text-[11px] font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">0 人・0 場</span>
+                    </span>
+                    <span id="ledger-player-stats-arrow" class="text-xs font-bold text-emerald-700 whitespace-nowrap select-none">展開 ▼</span>
+                </button>
+
+                <div id="ledger-player-stats-panel" class="hidden pt-3 border-t border-slate-100 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <label for="ledger-player-sort" class="text-[11px] font-medium text-slate-500">排序</label>
+                            <select id="ledger-player-sort" onchange="setLedgerPlayerSort(this.value)" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="rate">依參與率／出席次數</option>
+                                <option value="total">依累計應付金額</option>
+                                <option value="unpaid">依待收金額</option>
+                                <option value="duration">依累計打球時數</option>
+                            </select>
+                            <span class="text-[11px] text-slate-400">點選任一球友列可展開逐場明細</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="exportPlayerStatsCsv()" class="px-2.5 py-1 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap">
+                                ↓ 參與率總表 (CSV)
+                            </button>
+                            <button type="button" onclick="exportPlayerDetailsCsv()" class="px-2.5 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap">
+                                ↓ 逐場明細 (CSV)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="ledger-player-stats-note" class="text-[11px] text-slate-400 leading-tight empty:hidden"></div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left whitespace-nowrap">
+                            <thead class="text-slate-500 bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="px-3 py-2.5">球友姓名</th>
+                                    <th class="px-3 py-2.5 text-center">出席 / 總場次</th>
+                                    <th class="px-3 py-2.5 min-w-[120px]">參與率</th>
+                                    <th class="px-3 py-2.5 text-right">累計時數</th>
+                                    <th class="px-3 py-2.5 text-right">累計應付</th>
+                                    <th class="px-3 py-2.5 text-right">已收</th>
+                                    <th class="px-3 py-2.5 text-right">待收</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledger-player-stats-body" class="divide-y divide-slate-100">
+                                <!-- JS 動態渲染 -->
+                            </tbody>
+                            <tfoot id="ledger-player-stats-foot" class="bg-slate-50 border-t border-slate-200 font-bold text-slate-800">
+                                <!-- JS 動態渲染 -->
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
             <!-- 月份收支統計表 -->
             <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">

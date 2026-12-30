@@ -141,6 +141,8 @@ let recoveryBatchSelection = 'active'; // 'active' | 'all' | depositId
 let ledgerVenueFilter = 'all';         // 'all' | '__general__' | venueName
 let ledgerMonthFilter = 'all';         // 'all' | 'YYYY-MM'
 let ledgerTypeFilter = 'all';          // 'all' | 'income' | 'deposit' | 'expense'
+let ledgerPlayerSort = 'rate';         // 'rate' | 'total' | 'unpaid' | 'duration'
+let expandedLedgerPlayerKeys = new Set();
 
 let pendingClearHistory = false;
 let pendingClearDeposits = false;
@@ -4779,6 +4781,278 @@ function renderLedgerTab() {
             }).join('');
         }
     }
+
+    // 5. 渲染球友參與率與打球明細
+    renderLedgerPlayerStats();
+}
+
+function toggleLedgerPlayerStatsPanel(forceOpen) {
+    const panel = document.getElementById('ledger-player-stats-panel');
+    const arrow = document.getElementById('ledger-player-stats-arrow');
+    const btn = document.getElementById('ledger-player-stats-toggle');
+    if (!panel) return;
+    const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !shouldOpen);
+    if (arrow) arrow.textContent = shouldOpen ? '收合 ▲' : '展開 ▼';
+    if (btn) btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    if (shouldOpen) renderLedgerPlayerStats();
+}
+
+function setLedgerPlayerSort(sortKey) {
+    ledgerPlayerSort = ['rate', 'total', 'unpaid', 'duration'].includes(sortKey) ? sortKey : 'rate';
+    renderLedgerPlayerStats();
+}
+
+function toggleLedgerPlayerRow(playerKey) {
+    if (!playerKey) return;
+    if (expandedLedgerPlayerKeys.has(playerKey)) {
+        expandedLedgerPlayerKeys.delete(playerKey);
+    } else {
+        expandedLedgerPlayerKeys.add(playerKey);
+    }
+    renderLedgerPlayerStats();
+}
+
+function computeLedgerPlayerStats() {
+    const sessions = (state.history || []).filter(rec => {
+        if (!rec || rec.type === 'expense') return false;
+        const loc = String(rec.location || '').trim();
+        const month = String(rec.date || '').slice(0, 7);
+        if (ledgerVenueFilter === '__general__' && loc !== '') return false;
+        if (ledgerVenueFilter !== 'all' && ledgerVenueFilter !== '__general__' && loc !== ledgerVenueFilter) return false;
+        if (ledgerMonthFilter !== 'all' && month !== ledgerMonthFilter) return false;
+        return true;
+    });
+
+    const validSessions = sessions.filter(rec => Array.isArray(rec.playersSnapshot) && rec.playersSnapshot.length > 0);
+    const totalSessions = validSessions.length;
+    const skippedNoSnapCount = sessions.length - validSessions.length;
+
+    const map = {};
+    validSessions.forEach(rec => {
+        const recDate = String(rec.date || '');
+        const recVenue = String(rec.location || '').trim() || '未指定球館';
+        const seenInSession = new Set();
+
+        rec.playersSnapshot.forEach(p => {
+            const rawName = String((p && p.name) || '未命名').trim() || '未命名';
+            const key = rawName.toLowerCase();
+            if (!map[key]) {
+                map[key] = {
+                    key,
+                    name: rawName,
+                    attended: 0,
+                    totalDurationMin: 0,
+                    totalAmount: 0,
+                    paidAmount: 0,
+                    unpaidAmount: 0,
+                    details: []
+                };
+            }
+            const entry = map[key];
+            if (!seenInSession.has(key)) {
+                entry.attended += 1;
+                seenInSession.add(key);
+            }
+            const dur = Math.max(0, Number(p && p.durationMin) || 0);
+            const amt = Math.max(0, Math.round(Number(p && p.finalAmount) || 0));
+            const isPaid = Boolean(p && p.paid);
+            entry.totalDurationMin += dur;
+            entry.totalAmount += amt;
+            if (isPaid) entry.paidAmount += amt;
+            else entry.unpaidAmount += amt;
+
+            entry.details.push({
+                date: recDate,
+                venue: recVenue,
+                start: String((p && p.start) || ''),
+                end: String((p && p.end) || ''),
+                durationMin: dur,
+                amount: amt,
+                paid: isPaid,
+                createdAt: Number(rec.createdAt) || 0
+            });
+        });
+    });
+
+    const players = Object.values(map).map(item => {
+        item.rate = totalSessions > 0 ? (item.attended / totalSessions) * 100 : 0;
+        item.details.sort((a, b) => {
+            const cmp = b.date.localeCompare(a.date);
+            return cmp !== 0 ? cmp : (b.createdAt - a.createdAt);
+        });
+        return item;
+    });
+
+    players.sort((a, b) => {
+        if (ledgerPlayerSort === 'total') return (b.totalAmount - a.totalAmount) || (b.attended - a.attended);
+        if (ledgerPlayerSort === 'unpaid') return (b.unpaidAmount - a.unpaidAmount) || (b.totalAmount - a.totalAmount);
+        if (ledgerPlayerSort === 'duration') return (b.totalDurationMin - a.totalDurationMin) || (b.attended - a.attended);
+        return (b.attended - a.attended) || (b.totalDurationMin - a.totalDurationMin) || (b.totalAmount - a.totalAmount);
+    });
+
+    const sumTotalAmount = players.reduce((s, p) => s + p.totalAmount, 0);
+    const sumPaidAmount = players.reduce((s, p) => s + p.paidAmount, 0);
+    const sumUnpaidAmount = players.reduce((s, p) => s + p.unpaidAmount, 0);
+    const sumDurationMin = players.reduce((s, p) => s + p.totalDurationMin, 0);
+
+    return {
+        totalSessions,
+        skippedNoSnapCount,
+        players,
+        sumTotalAmount,
+        sumPaidAmount,
+        sumUnpaidAmount,
+        sumDurationMin
+    };
+}
+
+function renderLedgerPlayerStats() {
+    const badge = document.getElementById('ledger-player-stats-badge');
+    const noteEl = document.getElementById('ledger-player-stats-note');
+    const sortSel = document.getElementById('ledger-player-sort');
+    const body = document.getElementById('ledger-player-stats-body');
+    const foot = document.getElementById('ledger-player-stats-foot');
+    if (sortSel) sortSel.value = ledgerPlayerSort;
+
+    const stats = computeLedgerPlayerStats();
+    if (badge) {
+        badge.textContent = `${stats.players.length} 人・${stats.totalSessions} 場`;
+    }
+    if (noteEl) {
+        const scopeParts = [];
+        scopeParts.push(ledgerVenueFilter === 'all' ? '全部球館' : (ledgerVenueFilter === '__general__' ? '公用團務' : ledgerVenueFilter));
+        scopeParts.push(ledgerMonthFilter === 'all' ? '全部期間' : ledgerMonthFilter);
+        const skipNote = stats.skippedNoSnapCount > 0 ? `｜已略過 ${stats.skippedNoSnapCount} 場無個人明細快照之紀錄` : '';
+        noteEl.textContent = `統計範圍：${scopeParts.join(' / ')}（共 ${stats.totalSessions} 場有效明細${skipNote}）`;
+    }
+    if (!body || !foot) return;
+
+    if (stats.players.length === 0) {
+        body.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">目前篩選範圍尚無球友打球明細快照</td></tr>`;
+        foot.innerHTML = '';
+        return;
+    }
+
+    body.innerHTML = stats.players.map(p => {
+        const isExpanded = expandedLedgerPlayerKeys.has(p.key);
+        const rateText = `${p.rate.toFixed(1)}%`;
+        const encodedKey = encodeURIComponent(p.key);
+
+        const mainRow = `
+            <tr onclick="toggleLedgerPlayerRow(decodeURIComponent('${encodedKey}'))" class="hover:bg-slate-50 cursor-pointer transition ${isExpanded ? 'bg-emerald-50/40' : ''}">
+                <td class="px-3 py-2.5 font-bold text-slate-800">
+                    <span class="inline-block w-3.5 text-emerald-700 font-mono">${isExpanded ? '▾' : '▸'}</span>
+                    ${escapeHtml(p.name)}
+                </td>
+                <td class="px-3 py-2.5 text-center font-mono text-slate-700">${p.attended} / ${stats.totalSessions}</td>
+                <td class="px-3 py-2.5">
+                    <div class="flex items-center gap-2 min-w-[110px]">
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500 rounded-full" style="width:${Math.min(100, Math.round(p.rate))}%"></div>
+                        </div>
+                        <span class="font-mono font-bold text-emerald-700 w-12 text-right">${rateText}</span>
+                    </div>
+                </td>
+                <td class="px-3 py-2.5 text-right font-mono text-slate-600">${formatDurationText(p.totalDurationMin)}</td>
+                <td class="px-3 py-2.5 text-right font-mono font-semibold text-slate-800">$${p.totalAmount.toLocaleString()}</td>
+                <td class="px-3 py-2.5 text-right font-mono font-semibold text-emerald-700">$${p.paidAmount.toLocaleString()}</td>
+                <td class="px-3 py-2.5 text-right font-mono font-bold ${p.unpaidAmount > 0 ? 'text-sky-600' : 'text-slate-400'}">$${p.unpaidAmount.toLocaleString()}</td>
+            </tr>
+        `;
+        if (!isExpanded) return mainRow;
+
+        const detailsHtml = p.details.map(d => `
+            <div class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                <div class="min-w-0">
+                    <span class="font-mono font-semibold text-slate-700">${escapeHtml(d.date)}</span>
+                    <span class="text-slate-500 ml-1.5">${escapeHtml(d.venue)}</span>
+                    <span class="font-mono text-slate-400 ml-1.5">${escapeHtml(d.start)}-${escapeHtml(d.end)}（${formatDurationText(d.durationMin)}）</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="font-mono font-bold text-emerald-700">$${d.amount.toLocaleString()}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${d.paid ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700'}">${d.paid ? '已收' : '待收'}</span>
+                </div>
+            </div>
+        `).join('');
+
+        return mainRow + `
+            <tr class="bg-slate-50/70">
+                <td colspan="7" class="px-4 py-2.5 whitespace-normal">
+                    <div class="text-[11px] font-bold text-slate-700 mb-1.5">${escapeHtml(p.name)} 逐場打球明細（共 ${p.details.length} 場）</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                        ${detailsHtml}
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    foot.innerHTML = `
+        <tr>
+            <td class="px-3 py-2.5">合計（${stats.players.length} 人）</td>
+            <td class="px-3 py-2.5 text-center font-mono">${stats.totalSessions} 場</td>
+            <td class="px-3 py-2.5 text-slate-400 text-[11px]">-</td>
+            <td class="px-3 py-2.5 text-right font-mono">${formatDurationText(stats.sumDurationMin)}</td>
+            <td class="px-3 py-2.5 text-right font-mono">$${stats.sumTotalAmount.toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-right font-mono text-emerald-700">$${stats.sumPaidAmount.toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-right font-mono ${stats.sumUnpaidAmount > 0 ? 'text-sky-600' : 'text-slate-400'}">$${stats.sumUnpaidAmount.toLocaleString()}</td>
+        </tr>
+    `;
+}
+
+function exportPlayerStatsCsv() {
+    const stats = computeLedgerPlayerStats();
+    if (stats.players.length === 0) {
+        showToast('目前篩選範圍無可匯出的球友參與率資料');
+        return;
+    }
+    const header = ['球友姓名', '出席場次', '總場次', '參與率(%)', '累計時數(小時)', '累計應付', '已收金額', '待收金額'];
+    const lines = [header.map(csvEscape).join(',')];
+    stats.players.forEach(p => {
+        lines.push([
+            p.name,
+            p.attended,
+            stats.totalSessions,
+            p.rate.toFixed(1),
+            (p.totalDurationMin / 60).toFixed(2),
+            p.totalAmount,
+            p.paidAmount,
+            p.unpaidAmount
+        ].map(csvEscape).join(','));
+    });
+    const scopeTag = ledgerMonthFilter === 'all' ? getTodayString() : ledgerMonthFilter;
+    downloadCsvFile(`匹克球球友參與率總表_${scopeTag}.csv`, lines);
+    showToast(`已匯出球友參與率總表（${stats.players.length} 人）`);
+}
+
+function exportPlayerDetailsCsv() {
+    const stats = computeLedgerPlayerStats();
+    if (stats.players.length === 0) {
+        showToast('目前篩選範圍無可匯出的逐場明細');
+        return;
+    }
+    const header = ['球友姓名', '日期', '球館', '進場時間', '離場時間', '時數(分鐘)', '應付金額', '收款狀態'];
+    const lines = [header.map(csvEscape).join(',')];
+    let rowCount = 0;
+    stats.players.forEach(p => {
+        p.details.forEach(d => {
+            lines.push([
+                p.name,
+                d.date,
+                d.venue,
+                d.start,
+                d.end,
+                d.durationMin,
+                d.amount,
+                d.paid ? '已收' : '待收'
+            ].map(csvEscape).join(','));
+            rowCount++;
+        });
+    });
+    const scopeTag = ledgerMonthFilter === 'all' ? getTodayString() : ledgerMonthFilter;
+    downloadCsvFile(`匹克球球友逐場明細_${scopeTag}.csv`, lines);
+    showToast(`已匯出球友逐場明細（${rowCount} 筆）`);
 }
 
 function copyLedgerSummary() {
